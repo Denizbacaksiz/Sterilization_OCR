@@ -1,0 +1,5 @@
+RTSP_URL = "rtsp://admin:Drn142536@192.168.1.164/1"
+MAX_FAIL = 10
+VOTE_NUM = 9
+EZ_PASS = 0.9
+MIN_VOTE = 5
