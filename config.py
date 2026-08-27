@@ -3,3 +3,5 @@ MAX_FAIL = 10
 VOTE_NUM = 9
 EZ_PASS = 0.9
 MIN_VOTE = 5
+CROP_X = (0,0)
+CROP_Y = (0,0)

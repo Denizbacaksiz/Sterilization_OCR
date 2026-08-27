@@ -43,4 +43,22 @@ def grabber():   #grabber thread
 
 
 def main():
-    pass
+    fail = 0
+    x1,x2 = config.CROP_X
+    y1,y2 = config.CROP_Y
+    t = Thread(target=grabber, daemon=True)
+    t.start()
+    while not stop_flag.is_set():
+        if frame_slot:
+            frame = frame_slot.popleft()
+            roi = frame[y1:y2 , x1:x2]
+            res = ocr_model.predict(roi)[0]
+            
+
+        else:
+            fail += 1
+            if fail >= config.MAX_FAIL:
+                fail = 0
+                stop_flag.set()
+            stop_flag.wait(2)
+            continue
