@@ -13,7 +13,7 @@ def grabber():   #grabber thread
     fail = 0
     while not stop_flag.is_set():
         if cap is None:
-            cap = cv2.VideoCapture(config.RTSP_URL)
+            cap = cv2.VideoCapture(config.CAMERA_SETTING)
             if not cap.isOpened():
                 cap = None
                 fail += 1
@@ -22,7 +22,7 @@ def grabber():   #grabber thread
                     continue
 
                 stop_flag.wait(2)
-                continue                              
+                continue
         ret , frame = cap.read()
         if not ret:
             cap.release()
@@ -43,6 +43,7 @@ def grabber():   #grabber thread
 
 
 def main():
+    readings = []
     fail = 0
     x1,x2 = config.CROP_X
     y1,y2 = config.CROP_Y
@@ -53,7 +54,9 @@ def main():
             frame = frame_slot.popleft()
             roi = frame[y1:y2 , x1:x2]
             res = ocr_model.predict(roi)[0]
-            
+            texts = res["rec_texts"]
+            scores = res["rec_scores"]
+            readings.append((texts,scores))
 
         else:
             fail += 1
