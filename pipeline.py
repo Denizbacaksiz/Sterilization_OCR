@@ -43,20 +43,23 @@ def grabber():   #grabber thread
 
 
 def main():
-    readings = []
+    readings = deque(maxlen = 5)
     fail = 0
-    x1,x2 = config.CROP_X
-    y1,y2 = config.CROP_Y
     t = Thread(target=grabber, daemon=True)
     t.start()
     while not stop_flag.is_set():
         if frame_slot:
+            fail = 0
             frame = frame_slot.popleft()
-            roi = frame[y1:y2 , x1:x2]
-            res = ocr_model.predict(roi)[0]
+            res = ocr_model.predict(frame)[0]
             texts = res["rec_texts"]
             scores = res["rec_scores"]
+            last_reading = (texts,scores)
             readings.append((texts,scores))
+            for i in readings:
+                if  last_reading[0] == i[0]:
+                    pass                                    #son 5 okumada çıkarsa yazılacak 
+
 
         else:
             fail += 1
