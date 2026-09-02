@@ -55,11 +55,21 @@ def main():
             texts = res["rec_texts"]
             scores = res["rec_scores"]
             last_reading = (texts,scores)
-            readings.append((texts,scores))
-            for i in readings:
-                if  last_reading[0] == i[0]:
-                    pass                                    #son 5 okumada çıkarsa yazılacak 
+            if texts:
+                for i in readings:
+                    if  last_reading[0] == i[0]:            #son 5 okumada çıkarsa yazılacak 
+                        print(" \a Gosterilmis Alet!" )
+                        #okumayı ekrana bas
+                        break
+     
+                else:
+                    readings.append((texts,scores))
+                    print("yeni alet okundu \a")
+                    #okumayı ekrana bas
 
+            else:
+                print("Okuma yapilamadi \a\a")
+                pass   
 
         else:
             fail += 1
@@ -68,3 +78,6 @@ def main():
                 stop_flag.set()
             stop_flag.wait(2)
             continue
+
+if __name__ == "__main__":
+    main()
