@@ -1,5 +1,6 @@
 import cv2
 import config
+import winsound
 from models import ocr_model
 from collections import deque
 from threading import Thread,Event
@@ -43,7 +44,7 @@ def grabber():   #grabber thread
 
 
 def main():
-    readings = deque(maxlen = 5)
+    readings = deque(maxlen = 1)
     fail = 0
     t = Thread(target=grabber, daemon=True)
     t.start()
@@ -54,22 +55,21 @@ def main():
             res = ocr_model.predict(frame)[0]
             texts = res["rec_texts"]
             scores = res["rec_scores"]
-            last_reading = (texts,scores)
             if texts:
-                for i in readings:
-                    if  last_reading[0] == i[0]:            #son 5 okumada çıkarsa yazılacak 
-                        print(" \a Gosterilmis Alet!" )
-                        #okumayı ekrana bas
-                        break
+                if readings and texts == readings[0][0]:
+                    print("Gosterilmis Alet!")
+                    winsound.Beep(config.SOUND_FAIL_FREQUENCY,config.SOUND_FAIL_TIME)
+                    #uygulamaya stringi gönderme ve verilmiş eski stringi ekranda göster
      
                 else:
                     readings.append((texts,scores))
-                    print("yeni alet okundu \a")
+                    print("yeni alet okundu")
+                    winsound.Beep(config.SOUND_SUCCESS_FREQUENCY,config.SOUND_SUCCESSFUL_TIME)
                     #okumayı ekrana bas
 
             else:
-                print("Okuma yapilamadi \a\a")
-                pass   
+                print("Okuma yapilamadi")
+                #Ekrana hata bas
 
         else:
             fail += 1
@@ -78,6 +78,7 @@ def main():
                 stop_flag.set()
             stop_flag.wait(2)
             continue
+    t.join()
 
 if __name__ == "__main__":
     main()
