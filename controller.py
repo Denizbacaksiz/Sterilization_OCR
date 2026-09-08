@@ -45,10 +45,22 @@ def reading_control(readings,texts,scores):
 def grabber(stop_flag,frame_slot):   #grabber thread
     cap = None
     fail = 0
-    while not stop_flag.is_set():
-        if cap is None:
-            cap = cv2.VideoCapture(config.CAMERA_SETTING)
-            if not cap.isOpened():
+    try:
+        while not stop_flag.is_set():
+            if cap is None:
+                cap = cv2.VideoCapture(config.CAMERA_SETTING)
+                if not cap.isOpened():
+                    cap.release()
+                    cap = None
+                    fail += 1
+                    if fail >= config.MAX_FAIL:
+                        stop_flag.set()
+                        continue
+
+                    stop_flag.wait(2)
+                    continue
+            ret , frame = cap.read()
+            if not ret:
                 cap.release()
                 cap = None
                 fail += 1
@@ -58,24 +70,28 @@ def grabber(stop_flag,frame_slot):   #grabber thread
 
                 stop_flag.wait(2)
                 continue
-        ret , frame = cap.read()
-        if not ret:
+            else:
+                fail = 0
+                frame_slot.append(frame)
+
+    except Exception as error:
+        print(f"Kamera hatasi {error}")
+        stop_flag.set()
+
+    finally:
+        if cap is not None:
             cap.release()
-            cap = None
-            fail += 1
-            if fail >= config.MAX_FAIL:
-                stop_flag.set()
-                continue
-
-            stop_flag.wait(2)
-            continue
-        else:
-            fail = 0
-            frame_slot.append(frame)
-    if cap is not None:
-        cap.release()
 
 
 
-def shutdown(stop_flag):
-    stop_flag.set()
+def frame_crop(frame):
+    x1,x2 = config.CROP_X
+    y1,y2 = config.CROP_Y
+    height,width = frame.shape[:2]
+    if (0 < x1 < x2 <= width and 0 < y1 < y2 <= height):
+        frame = frame[config.CROP_Y[0]:config.CROP_Y[1] , config.CROP_X[0]:config.CROP_X[1]]
+        return frame
+    else:
+        raise ValueError("Gecersiz ROI")
+
+
