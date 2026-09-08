@@ -23,22 +23,26 @@ def run_ocr(frame,model):
 
 
 
-def reading_control(readings,texts,scores):
+def reading_control(readings,texts,scores,ocr_fail):
     if texts:
         if readings and texts == readings[0][0]:
+            ocr_fail = 0
             print("Gosterilmis Alet!")
             winsound.Beep(config.SOUND_FAIL_FREQUENCY,config.SOUND_FAIL_TIME)
             #uygulamaya stringi gönderme ve verilmiş eski stringi ekranda göster
      
         else:
+            ocr_fail = 0
             readings.append((texts,scores))
             print("yeni alet okundu")
             winsound.Beep(config.SOUND_SUCCESS_FREQUENCY,config.SOUND_SUCCESSFUL_TIME)
-            #okumayı ekrana bas
     
     else:
+        ocr_fail += 1
         print("Okuma yapilamadi")
         #Ekrana hata bas
+    
+    return ocr_fail
 
 
 
@@ -88,10 +92,20 @@ def frame_crop(frame):
     x1,x2 = config.CROP_X
     y1,y2 = config.CROP_Y
     height,width = frame.shape[:2]
-    if (0 < x1 < x2 <= width and 0 < y1 < y2 <= height):
+    if (0 <= x1 < x2 <= width and 0 <= y1 < y2 <= height):
         frame = frame[config.CROP_Y[0]:config.CROP_Y[1] , config.CROP_X[0]:config.CROP_X[1]]
         return frame
     else:
         raise ValueError("Gecersiz ROI")
+
+
+
+def enter_standby(standby_flag,stop_flag):
+    standby_flag.set()
+    while standby_flag.is_set() and not stop_flag.is_set():
+        pass
+
+
+    standby_flag.clear()
 
 

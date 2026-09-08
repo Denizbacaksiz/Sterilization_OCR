@@ -13,33 +13,42 @@ def main():
     t = None
     try:
         readings = deque(maxlen = 1)
-        fail = 0
+        frame_fail = 0
+        ocr_fail = 0
         t = Thread(target=controller.grabber , args=(stop_flag,frame_slot) , daemon=True)
         t.start()
         while not stop_flag.is_set():
             if frame_slot:
-                fail = 0
                 frame = frame_slot.popleft()
                 cropped_frame = controller.frame_crop(frame)
                 texts,scores = controller.run_ocr(cropped_frame,ocr_model) 
-                controller.reading_control(readings,texts,scores)
+                ocr_fail = controller.reading_control(readings,texts,scores,ocr_fail)
+                if ocr_fail >= 10:
+                    controller.enter_standby(standby_flag)
+                else:
+                    continue
             else:
-                fail += 1
-                if fail >= config.MAX_FAIL:
-                    fail = 0
-                    stop_flag.set()
-                stop_flag.wait(2)
-                continue
+                frame_fail += 1
+                if frame_fail >= 10:
+                    controller.enter_standby(standby_flag)
+                else:
+                    continue
 
     except KeyboardInterrupt:
         pass
 
     finally:
         stop_flag.set()
+        standby_flag.clear()
         if t is not None and t.is_alive():
             t.join(timeout=2)
             if t.is_alive():
                 print("kamera threadi zamaninda kapanmadi")
+
+
+
+
+
 
 if __name__ == "__main__":
     main()
