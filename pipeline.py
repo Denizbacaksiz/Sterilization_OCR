@@ -23,13 +23,13 @@ def main():
                 cropped_frame = controller.frame_crop(frame)
                 texts,scores = controller.run_ocr(cropped_frame,ocr_model) 
                 ocr_fail = controller.reading_control(readings,texts,scores,ocr_fail)
-                if ocr_fail >= 10:
-                    controller.enter_standby(standby_flag)
+                if ocr_fail >= config.MAX_FAIL:
+                    controller.enter_standby(standby_flag,stop_flag,frame)
                 else:
                     continue
             else:
                 frame_fail += 1
-                if frame_fail >= 10:
+                if frame_fail >= config.MAX_FAIL:
                     controller.enter_standby(standby_flag)
                 else:
                     continue
