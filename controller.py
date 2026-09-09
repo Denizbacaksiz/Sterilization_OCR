@@ -100,8 +100,9 @@ def frame_crop(frame):
 
 
 
-def enter_standby(standby_flag,stop_flag,ocr_model,frame):
+def enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot):
     standby_flag.set()
+    last_frame = frame_crop(frame)
     while standby_flag.is_set() and not stop_flag.is_set():
         pass
 

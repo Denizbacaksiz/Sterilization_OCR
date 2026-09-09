@@ -24,7 +24,7 @@ def main():
                 texts,scores = controller.run_ocr(cropped_frame,ocr_model) 
                 ocr_fail = controller.reading_control(readings,texts,scores,ocr_fail)
                 if ocr_fail >= config.MAX_FAIL:
-                    controller.enter_standby(standby_flag,stop_flag,frame)
+                    controller.enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot)
                 else:
                     continue
             else:
