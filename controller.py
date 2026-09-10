@@ -52,6 +52,8 @@ def grabber(stop_flag,frame_slot):   #grabber thread
         while not stop_flag.is_set():
             if cap is None:
                 cap = cv2.VideoCapture(config.CAMERA_SETTING)
+                cap.set(cv2.CAP_PROP_FRAME_WIDTH,1920)
+                cap.set(cv2.CAP_PROP_FRAME_HEIGHT,1080)
                 if not cap.isOpened():
                     cap.release()
                     cap = None
@@ -61,7 +63,7 @@ def grabber(stop_flag,frame_slot):   #grabber thread
                         continue
 
                     stop_flag.wait(2)
-                    continue
+                    continue            
             ret , frame = cap.read()
             if not ret:
                 cap.release()
@@ -117,7 +119,15 @@ def enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot):
                 difference = cv2.absdiff(reference_blurred,new_frame_blurred)
                 non_zero_pix = cv2.countNonZero(difference)
                 if (non_zero_pix / new_frame_gray.size) >= config.STANDBY_PIXEL_DIFF:
+
+                    if stop_flag.is_set():
+                        break
+
                     texts,scores = run_ocr(new_frame,ocr_model)
+
+                    if stop_flag.is_set():
+                        break
+
                     if texts:
                         success_counter += 1
                         if success_counter >= config.STANDBY_SUCCESS_COUNTER:
@@ -126,6 +136,8 @@ def enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot):
                             return texts,scores
                     else:
                         success_counter = 0
+                else:
+                    success_counter = 0
             else:
                 success_counter = 0
                 fail_counter += 1

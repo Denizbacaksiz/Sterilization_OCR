@@ -22,7 +22,15 @@ def main():
                 frame_fail = 0
                 frame = frame_slot.popleft()
                 cropped_frame = controller.frame_crop(frame)
-                texts,scores = controller.run_ocr(cropped_frame,ocr_model) 
+
+                if stop_flag.is_set():
+                    break
+
+                texts,scores = controller.run_ocr(cropped_frame,ocr_model)
+
+                if stop_flag.is_set():
+                    break
+                
                 ocr_fail = controller.reading_control(readings,texts,scores,ocr_fail)
                 if ocr_fail >= config.MAX_FAIL:
                     ret = controller.enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot)
@@ -36,10 +44,11 @@ def main():
             else:
                 frame_fail += 1
                 if frame_fail >= config.MAX_FAIL:
-                    stop_flag.wait(15)
-                    continue
-                else:
-                    continue
+                    stop_flag.set()
+                if stop_flag.wait(3):
+                    break
+
+                continue
 
     except KeyboardInterrupt:
         pass
