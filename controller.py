@@ -3,7 +3,6 @@ import config
 import cv2
 
 
-
 def run_ocr(frame,model):
     predict = model.predict(frame)
     if not predict :
@@ -101,11 +100,40 @@ def frame_crop(frame):
 
 
 def enter_standby(standby_flag,stop_flag,ocr_model,frame,frame_slot):
-    standby_flag.set()
-    last_frame = frame_crop(frame)
-    while standby_flag.is_set() and not stop_flag.is_set():
-        pass
+    try:
+        standby_flag.set()
+        success_counter = 0
+        fail_counter = 0
+        reference_frame = frame_crop(frame)
+        reference_gray = cv2.cvtColor(reference_frame,cv2.COLOR_BGR2GRAY)
+        reference_blurred = cv2.GaussianBlur(reference_gray,(5,5),0)
+        while standby_flag.is_set() and not stop_flag.is_set():
+            if frame_slot:
+                fail_counter = 0
+                new_frame = frame_slot.popleft()
+                new_frame = frame_crop(new_frame)
+                new_frame_gray = cv2.cvtColor(new_frame,cv2.COLOR_BGR2GRAY)
+                new_frame_blurred = cv2.GaussianBlur(new_frame_gray,(5,5),0)
+                difference = cv2.absdiff(reference_blurred,new_frame_blurred)
+                non_zero_pix = cv2.countNonZero(difference)
+                if (non_zero_pix / new_frame_gray.size) >= config.STANDBY_PIXEL_DIFF:
+                    texts,scores = run_ocr(new_frame,ocr_model)
+                    if texts:
+                        success_counter += 1
+                        if success_counter >= config.STANDBY_SUCCESS_COUNTER:
+                            success_counter = 0
+                            standby_flag.clear()
+                            return texts,scores
+                    else:
+                        success_counter = 0
+            else:
+                success_counter = 0
+                fail_counter += 1
+                if fail_counter >= config.STANDBY_FAIL_COUNTER:
+                    stop_flag.set()
 
-    standby_flag.clear()
+            stop_flag.wait(config.STANDBY_FRAME_CONTROL_TIME)
+            continue
 
-
+    finally:
+        standby_flag.clear()
